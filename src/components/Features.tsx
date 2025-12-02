@@ -13,6 +13,7 @@ import {
   Zap,
   Heart,
 } from "lucide-react";
+import { useEmergencySOS } from "@/hooks/useEmergencySOS";
 
 const features = [
   {
@@ -90,6 +91,14 @@ const features = [
 ];
 
 const Features = () => {
+  const { triggerSOS, loading } = useEmergencySOS();
+
+  const handleFeatureClick = (title: string) => {
+    if (title === "Emergency SOS") {
+      triggerSOS();
+    }
+  };
+
   return (
     <section className="py-24 bg-gradient-to-b from-background to-secondary/20">
       <div className="container mx-auto px-4">
@@ -119,14 +128,22 @@ const Features = () => {
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: index * 0.05 }}
                 whileHover={{ y: -5 }}
-                className="bg-card rounded-2xl p-6 border border-border shadow-soft hover:shadow-hover transition-all duration-300 group"
+                onClick={() => handleFeatureClick(feature.title)}
+                className={`bg-card rounded-2xl p-6 border border-border shadow-soft hover:shadow-hover transition-all duration-300 group ${
+                  feature.title === "Emergency SOS" ? "cursor-pointer hover:border-orange-500/50" : ""
+                }`}
               >
                 <div
                   className={`w-14 h-14 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}
                 >
                   <Icon className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="text-xl font-semibold mb-2 text-foreground">{feature.title}</h3>
+                <h3 className="text-xl font-semibold mb-2 text-foreground">
+                  {feature.title}
+                  {feature.title === "Emergency SOS" && loading && (
+                    <span className="ml-2 text-sm text-orange-500">Sending...</span>
+                  )}
+                </h3>
                 <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
               </motion.div>
             );
