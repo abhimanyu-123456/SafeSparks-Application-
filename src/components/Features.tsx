@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import {
   Shield,
   MapPin,
@@ -92,6 +93,7 @@ const features = [
 ];
 
 const Features = () => {
+  const navigate = useNavigate();
   const { triggerSOS, loading: sosLoading } = useEmergencySOS();
   const { pickContact, loading: contactLoading } = useContactPicker();
 
@@ -100,6 +102,8 @@ const Features = () => {
       triggerSOS();
     } else if (title === "Emergency Contacts") {
       pickContact();
+    } else if (title === "Family Circle Tracking" || title === "Automated Location Sharing") {
+      navigate("/live-map");
     }
   };
 
@@ -135,7 +139,10 @@ const Features = () => {
                 onClick={() => handleFeatureClick(feature.title)}
                 className={`bg-card rounded-2xl p-6 border border-border shadow-soft hover:shadow-hover transition-all duration-300 group ${
                   feature.title === "Emergency SOS" ? "cursor-pointer hover:border-orange-500/50" : ""
-                } ${feature.title === "Emergency Contacts" ? "cursor-pointer hover:border-teal-500/50" : ""}`}
+                } ${feature.title === "Emergency Contacts" ? "cursor-pointer hover:border-teal-500/50" : ""} ${
+                  feature.title === "Family Circle Tracking" || feature.title === "Automated Location Sharing" 
+                    ? "cursor-pointer hover:border-blue-500/50" : ""
+                }`}
               >
                 <div
                   className={`w-14 h-14 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}
