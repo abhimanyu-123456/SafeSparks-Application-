@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Shield, MapPin } from "lucide-react";
+import { Shield, MapPin, User } from "lucide-react";
 import heroPhone from "@/assets/hero-phone.png";
 import safespaksIcon from "@/assets/safespaks-icon.png";
 
@@ -46,14 +47,25 @@ const Hero = () => {
             className="space-y-8"
           >
             {/* Logo and brand */}
-            <div className="flex items-center gap-3">
-              <img src={safespaksIcon} alt="Safespaks" className="w-16 h-16" />
-              <div>
-                <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                  Safespaks
-                </h2>
-                <p className="text-muted-foreground text-sm">Your safety, always within reach</p>
+            <div className="flex items-center justify-between w-full">
+              <div className="flex items-center gap-3">
+                <img src={safespaksIcon} alt="Safespaks" className="w-16 h-16" />
+                <div>
+                  <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                    Safespaks
+                  </h2>
+                  <p className="text-muted-foreground text-sm">Your safety, always within reach</p>
+                </div>
               </div>
+              <Link to="/profile">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="rounded-full w-12 h-12 border-2 hover:border-primary hover:bg-primary/10 transition-all duration-300"
+                >
+                  <User className="h-5 w-5" />
+                </Button>
+              </Link>
             </div>
 
             <h1 className="text-5xl lg:text-6xl font-bold leading-tight text-foreground">
