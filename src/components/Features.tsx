@@ -17,6 +17,7 @@ import {
 import { useEmergencySOS } from "@/hooks/useEmergencySOS";
 import { useContactPicker } from "@/hooks/useContactPicker";
 import { useIdentityProtection } from "@/hooks/useIdentityProtection";
+import { useAutomatedLocationSharing } from "@/hooks/useAutomatedLocationSharing";
 
 const features = [
   {
@@ -98,14 +99,17 @@ const Features = () => {
   const { triggerSOS, loading: sosLoading } = useEmergencySOS();
   const { pickContact, loading: contactLoading } = useContactPicker();
   const { checkIdentity, loading: identityLoading } = useIdentityProtection();
+  const { toggleAutoSharing, isActive: autoSharingActive, loading: autoSharingLoading } = useAutomatedLocationSharing();
 
   const handleFeatureClick = (title: string) => {
     if (title === "Emergency SOS") {
       triggerSOS();
     } else if (title === "Emergency Contacts") {
       pickContact();
-    } else if (title === "Family Circle Tracking" || title === "Automated Location Sharing") {
+    } else if (title === "Family Circle Tracking") {
       navigate("/live-map");
+    } else if (title === "Automated Location Sharing") {
+      toggleAutoSharing();
     } else if (title === "Identity Protection") {
       checkIdentity();
     }
@@ -144,8 +148,9 @@ const Features = () => {
                 className={`bg-card rounded-2xl p-6 border border-border shadow-soft hover:shadow-hover transition-all duration-300 group ${
                   feature.title === "Emergency SOS" ? "cursor-pointer hover:border-orange-500/50" : ""
                 } ${feature.title === "Emergency Contacts" ? "cursor-pointer hover:border-teal-500/50" : ""} ${
-                  feature.title === "Family Circle Tracking" || feature.title === "Automated Location Sharing" 
-                    ? "cursor-pointer hover:border-blue-500/50" : ""
+                  feature.title === "Family Circle Tracking" ? "cursor-pointer hover:border-blue-500/50" : ""
+                } ${feature.title === "Automated Location Sharing" 
+                    ? `cursor-pointer hover:border-accent/50 ${autoSharingActive ? "border-accent ring-2 ring-accent/30" : ""}` : ""
                 } ${feature.title === "Identity Protection" ? "cursor-pointer hover:border-indigo-500/50" : ""}`}
               >
                 <div
@@ -163,6 +168,12 @@ const Features = () => {
                   )}
                   {feature.title === "Identity Protection" && identityLoading && (
                     <span className="ml-2 text-sm text-indigo-500">Scanning...</span>
+                  )}
+                  {feature.title === "Automated Location Sharing" && autoSharingLoading && (
+                    <span className="ml-2 text-sm text-accent">Starting...</span>
+                  )}
+                  {feature.title === "Automated Location Sharing" && autoSharingActive && !autoSharingLoading && (
+                    <span className="ml-2 text-sm text-accent">Active</span>
                   )}
                 </h3>
                 <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
