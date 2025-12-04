@@ -5,9 +5,16 @@ import { supabase } from "@/integrations/supabase/client";
 const INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
 const QUEUE_KEY = "safespaks_location_queue";
 
+export interface ShareTarget {
+  id: string;
+  name: string;
+  type: "group" | "contact";
+}
+
 interface LocationPayload {
   userId: string;
-  groupId: string;
+  targetId: string;
+  targetType: "group" | "contact";
   lat: number;
   lon: number;
   ts: number;
@@ -16,6 +23,8 @@ interface LocationPayload {
 export const useAutomatedLocationSharing = () => {
   const [isActive, setIsActive] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showDialog, setShowDialog] = useState(false);
+  const [activeTargets, setActiveTargets] = useState<ShareTarget[]>([]);
   const timerRef = useRef<number | null>(null);
   const { toast } = useToast();
 
@@ -25,22 +34,34 @@ export const useAutomatedLocationSharing = () => {
     localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
   };
 
-  const flushQueue = async (groupId: string) => {
+  const flushQueue = async () => {
     if (!navigator.onLine) return;
     
     const queue: LocationPayload[] = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
     if (!queue.length) return;
 
     try {
-      // Send queued locations to Supabase
       for (const item of queue) {
-        await supabase.from("user_locations").upsert({
+        if (item.targetType === "group") {
+          await supabase.from("user_locations").upsert({
+            user_id: item.userId,
+            group_id: item.targetId,
+            lat: item.lat,
+            lon: item.lon,
+            updated_at: new Date(item.ts).toISOString(),
+          }, { onConflict: "user_id,group_id" });
+        }
+        
+        // Also update location_shares table
+        await supabase.from("location_shares").upsert({
           user_id: item.userId,
-          group_id: item.groupId,
+          share_type: item.targetType,
+          target_id: item.targetId,
           lat: item.lat,
           lon: item.lon,
+          is_active: true,
           updated_at: new Date(item.ts).toISOString(),
-        }, { onConflict: "user_id,group_id" });
+        }, { onConflict: "user_id,target_id" });
       }
       localStorage.removeItem(QUEUE_KEY);
     } catch (err) {
@@ -48,41 +69,67 @@ export const useAutomatedLocationSharing = () => {
     }
   };
 
-  const sendLocation = async (userId: string, groupId: string, lat: number, lon: number) => {
-    const payload: LocationPayload = { userId, groupId, lat, lon, ts: Date.now() };
-    
-    try {
-      if (!navigator.onLine) throw new Error("offline");
-      
-      await supabase.from("user_locations").upsert({
-        user_id: userId,
-        group_id: groupId,
+  const sendLocation = async (
+    userId: string,
+    targets: ShareTarget[],
+    lat: number,
+    lon: number
+  ) => {
+    for (const target of targets) {
+      const payload: LocationPayload = {
+        userId,
+        targetId: target.id,
+        targetType: target.type,
         lat,
         lon,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "user_id,group_id" });
-      
-    } catch (err) {
-      // Save to local queue for later
-      saveToQueue(payload);
-      console.log("Location queued for later sync");
+        ts: Date.now(),
+      };
+
+      try {
+        if (!navigator.onLine) throw new Error("offline");
+
+        // For groups, update the user_locations table
+        if (target.type === "group") {
+          await supabase.from("user_locations").upsert({
+            user_id: userId,
+            group_id: target.id,
+            lat,
+            lon,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: "user_id,group_id" });
+        }
+
+        // Update location_shares for all targets
+        await supabase.from("location_shares").upsert({
+          user_id: userId,
+          share_type: target.type,
+          target_id: target.id,
+          lat,
+          lon,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id,target_id" });
+      } catch (err) {
+        saveToQueue(payload);
+        console.log("Location queued for later sync");
+      }
     }
   };
 
-  const tick = useCallback(async (userId: string, groupId: string) => {
+  const tick = useCallback(async (userId: string, targets: ShareTarget[]) => {
     if (!("geolocation" in navigator)) return;
 
     navigator.geolocation.getCurrentPosition(
       async (position) => {
-        await sendLocation(userId, groupId, position.coords.latitude, position.coords.longitude);
-        await flushQueue(groupId);
+        await sendLocation(userId, targets, position.coords.latitude, position.coords.longitude);
+        await flushQueue();
       },
       (err) => console.error("Geolocation error:", err),
       { enableHighAccuracy: true, timeout: 15000 }
     );
   }, []);
 
-  const startAutoSharing = async () => {
+  const startAutoSharingWithTargets = async (targets: ShareTarget[]) => {
     setLoading(true);
 
     try {
@@ -95,24 +142,7 @@ export const useAutomatedLocationSharing = () => {
           variant: "destructive",
         });
         setLoading(false);
-        return;
-      }
-
-      // Check if user has a group
-      const { data: membership } = await supabase
-        .from("group_members")
-        .select("group_id")
-        .eq("user_id", user.id)
-        .limit(1)
-        .single();
-
-      if (!membership) {
-        toast({
-          title: "No Family Group",
-          description: "Join or create a family group first to share your location.",
-          variant: "destructive",
-        });
-        setLoading(false);
+        setShowDialog(false);
         return;
       }
 
@@ -123,29 +153,28 @@ export const useAutomatedLocationSharing = () => {
           variant: "destructive",
         });
         setLoading(false);
+        setShowDialog(false);
         return;
       }
 
-      // Request permission and start
       navigator.geolocation.getCurrentPosition(
         async (position) => {
-          const groupId = membership.group_id;
-          
-          // Send initial location
-          await sendLocation(user.id, groupId, position.coords.latitude, position.coords.longitude);
-          
-          // Start interval
+          await sendLocation(user.id, targets, position.coords.latitude, position.coords.longitude);
+
           timerRef.current = window.setInterval(() => {
-            tick(user.id, groupId);
+            tick(user.id, targets);
           }, INTERVAL_MS);
 
-          // Listen for online event to flush queue
-          window.addEventListener("online", () => flushQueue(groupId));
+          window.addEventListener("online", flushQueue);
 
+          setActiveTargets(targets);
           setIsActive(true);
+          setShowDialog(false);
+          
+          const targetNames = targets.map((t) => t.name).join(", ");
           toast({
             title: "Automated Sharing Started",
-            description: "Your location will be shared every 10 minutes with your family group.",
+            description: `Your location will be shared every 10 minutes with: ${targetNames}`,
           });
           setLoading(false);
         },
@@ -156,6 +185,7 @@ export const useAutomatedLocationSharing = () => {
             variant: "destructive",
           });
           setLoading(false);
+          setShowDialog(false);
         },
         { enableHighAccuracy: true, timeout: 15000 }
       );
@@ -167,15 +197,31 @@ export const useAutomatedLocationSharing = () => {
         variant: "destructive",
       });
       setLoading(false);
+      setShowDialog(false);
     }
   };
 
-  const stopAutoSharing = () => {
+  const stopAutoSharing = async () => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
+
+    // Mark all shares as inactive
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase
+          .from("location_shares")
+          .update({ is_active: false })
+          .eq("user_id", user.id);
+      }
+    } catch (error) {
+      console.error("Error stopping shares:", error);
+    }
+
     setIsActive(false);
+    setActiveTargets([]);
     toast({
       title: "Automated Sharing Stopped",
       description: "Your location is no longer being shared automatically.",
@@ -186,11 +232,10 @@ export const useAutomatedLocationSharing = () => {
     if (isActive) {
       stopAutoSharing();
     } else {
-      startAutoSharing();
+      setShowDialog(true);
     }
   };
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (timerRef.current) {
@@ -202,8 +247,11 @@ export const useAutomatedLocationSharing = () => {
   return {
     isActive,
     loading,
+    showDialog,
+    setShowDialog,
+    activeTargets,
     toggleAutoSharing,
-    startAutoSharing,
+    startAutoSharingWithTargets,
     stopAutoSharing,
   };
 };
