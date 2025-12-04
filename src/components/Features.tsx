@@ -18,6 +18,7 @@ import { useEmergencySOS } from "@/hooks/useEmergencySOS";
 import { useContactPicker } from "@/hooks/useContactPicker";
 import { useIdentityProtection } from "@/hooks/useIdentityProtection";
 import { useAutomatedLocationSharing } from "@/hooks/useAutomatedLocationSharing";
+import { LocationShareDialog } from "@/components/LocationShareDialog";
 
 const features = [
   {
@@ -99,7 +100,14 @@ const Features = () => {
   const { triggerSOS, loading: sosLoading } = useEmergencySOS();
   const { pickContact, loading: contactLoading } = useContactPicker();
   const { checkIdentity, loading: identityLoading } = useIdentityProtection();
-  const { toggleAutoSharing, isActive: autoSharingActive, loading: autoSharingLoading } = useAutomatedLocationSharing();
+  const { 
+    toggleAutoSharing, 
+    isActive: autoSharingActive, 
+    loading: autoSharingLoading,
+    showDialog,
+    setShowDialog,
+    startAutoSharingWithTargets,
+  } = useAutomatedLocationSharing();
 
   const handleFeatureClick = (title: string) => {
     if (title === "Emergency SOS") {
@@ -181,6 +189,13 @@ const Features = () => {
             );
           })}
         </div>
+
+        <LocationShareDialog
+          open={showDialog}
+          onOpenChange={setShowDialog}
+          onConfirm={startAutoSharingWithTargets}
+          loading={autoSharingLoading}
+        />
       </div>
     </section>
   );
