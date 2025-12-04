@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEmergencySOS } from "@/hooks/useEmergencySOS";
 import { useContactPicker } from "@/hooks/useContactPicker";
+import { useIdentityProtection } from "@/hooks/useIdentityProtection";
 
 const features = [
   {
@@ -96,6 +97,7 @@ const Features = () => {
   const navigate = useNavigate();
   const { triggerSOS, loading: sosLoading } = useEmergencySOS();
   const { pickContact, loading: contactLoading } = useContactPicker();
+  const { checkIdentity, loading: identityLoading } = useIdentityProtection();
 
   const handleFeatureClick = (title: string) => {
     if (title === "Emergency SOS") {
@@ -104,6 +106,8 @@ const Features = () => {
       pickContact();
     } else if (title === "Family Circle Tracking" || title === "Automated Location Sharing") {
       navigate("/live-map");
+    } else if (title === "Identity Protection") {
+      checkIdentity();
     }
   };
 
@@ -142,7 +146,7 @@ const Features = () => {
                 } ${feature.title === "Emergency Contacts" ? "cursor-pointer hover:border-teal-500/50" : ""} ${
                   feature.title === "Family Circle Tracking" || feature.title === "Automated Location Sharing" 
                     ? "cursor-pointer hover:border-blue-500/50" : ""
-                }`}
+                } ${feature.title === "Identity Protection" ? "cursor-pointer hover:border-indigo-500/50" : ""}`}
               >
                 <div
                   className={`w-14 h-14 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}
@@ -156,6 +160,9 @@ const Features = () => {
                   )}
                   {feature.title === "Emergency Contacts" && contactLoading && (
                     <span className="ml-2 text-sm text-teal-500">Loading...</span>
+                  )}
+                  {feature.title === "Identity Protection" && identityLoading && (
+                    <span className="ml-2 text-sm text-indigo-500">Scanning...</span>
                   )}
                 </h3>
                 <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
