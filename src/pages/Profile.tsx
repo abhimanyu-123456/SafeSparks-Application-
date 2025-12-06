@@ -68,6 +68,12 @@ const Profile = () => {
   const [savingContact, setSavingContact] = useState(false);
   const [editingContactId, setEditingContactId] = useState<string | null>(null);
   const [editContact, setEditContact] = useState({ name: "", phone: "", email: "", relationship: "family" });
+  const [relationshipFilter, setRelationshipFilter] = useState<string>("all");
+
+  // Filtered contacts
+  const filteredContacts = relationshipFilter === "all" 
+    ? emergencyContacts 
+    : emergencyContacts.filter(c => c.relationship === relationshipFilter);
 
   // Profile state
   const [profile, setProfile] = useState({
@@ -418,7 +424,7 @@ const Profile = () => {
           transition={{ delay: 0.1 }}
           className="bg-card rounded-2xl p-6 border border-border shadow-soft"
         >
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-full bg-gradient-to-br from-accent to-accent/70 flex items-center justify-center">
                 <Phone className="h-6 w-6 text-accent-foreground" />
@@ -447,6 +453,23 @@ const Profile = () => {
                 {showAddForm ? "Cancel" : "Add"}
               </Button>
             </div>
+          </div>
+
+          {/* Filter */}
+          <div className="mb-4">
+            <Select value={relationshipFilter} onValueChange={setRelationshipFilter}>
+              <SelectTrigger className="w-full sm:w-48">
+                <SelectValue placeholder="Filter by relationship" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Contacts</SelectItem>
+                {RELATIONSHIP_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Add Contact Form */}
@@ -514,7 +537,7 @@ const Profile = () => {
               </div>
             ) : (
               <>
-                {emergencyContacts.map((contact) => (
+                {filteredContacts.map((contact) => (
                   <div
                     key={contact.id}
                     className="p-4 bg-secondary/50 rounded-xl"
@@ -602,9 +625,11 @@ const Profile = () => {
                     )}
                   </div>
                 ))}
-                {emergencyContacts.length === 0 && (
+                {filteredContacts.length === 0 && (
                   <p className="text-center text-muted-foreground py-8">
-                    No emergency contacts added yet. Add contacts to notify them during emergencies.
+                    {relationshipFilter === "all" 
+                      ? "No emergency contacts added yet. Add contacts to notify them during emergencies."
+                      : `No ${relationshipFilter} contacts found.`}
                   </p>
                 )}
               </>
