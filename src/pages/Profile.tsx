@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -20,6 +20,9 @@ import {
   LogOut,
   HelpCircle,
   AlertTriangle,
+  Plus,
+  X,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,18 +37,28 @@ import {
 } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { useContactPicker } from "@/hooks/useContactPicker";
+import { supabase } from "@/integrations/supabase/client";
 
 interface EmergencyContact {
   id: string;
   name: string;
-  phone: string;
-  relationship: string;
+  phone: string | null;
+  email: string | null;
 }
 
 const Profile = () => {
   const [darkMode, setDarkMode] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { pickContact, loading: contactLoading } = useContactPicker();
+  
+  // Emergency contacts state
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([]);
+  const [contactsLoading, setContactsLoading] = useState(true);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newContact, setNewContact] = useState({ name: "", phone: "", email: "" });
+  const [savingContact, setSavingContact] = useState(false);
+  const [editingContactId, setEditingContactId] = useState<string | null>(null);
+  const [editContact, setEditContact] = useState({ name: "", phone: "", email: "" });
 
   // Profile state
   const [profile, setProfile] = useState({
@@ -54,12 +67,6 @@ const Profile = () => {
     phone: "+1 234 567 8900",
     country: "us",
   });
-
-  // Emergency contacts
-  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([
-    { id: "1", name: "Jane Doe", phone: "+1 234 567 8901", relationship: "Spouse" },
-    { id: "2", name: "Mike Smith", phone: "+1 234 567 8902", relationship: "Friend" },
-  ]);
 
   // Settings state
   const [settings, setSettings] = useState({
@@ -89,29 +96,172 @@ const Profile = () => {
     });
   };
 
-  const handleAddContact = async () => {
+  // Fetch emergency contacts from Supabase
+  const fetchEmergencyContacts = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setContactsLoading(false);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("emergency_contacts")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setEmergencyContacts(data || []);
+    } catch (error) {
+      console.error("Error fetching contacts:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load emergency contacts.",
+        variant: "destructive",
+      });
+    } finally {
+      setContactsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEmergencyContacts();
+  }, []);
+
+  const handleAddContactFromPicker = async () => {
     const contact = await pickContact();
     if (contact) {
-      const newContact: EmergencyContact = {
-        id: Date.now().toString(),
-        name: contact.name,
-        phone: contact.phone,
-        relationship: "Contact",
-      };
-      setEmergencyContacts([...emergencyContacts, newContact]);
+      await saveNewContact(contact.name, contact.phone, "");
+    }
+  };
+
+  const saveNewContact = async (name: string, phone: string, email: string) => {
+    setSavingContact(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({
+          title: "Error",
+          description: "Please log in to add emergency contacts.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("emergency_contacts")
+        .insert({
+          user_id: user.id,
+          name: name.trim(),
+          phone: phone.trim() || null,
+          email: email.trim() || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setEmergencyContacts([data, ...emergencyContacts]);
+      setNewContact({ name: "", phone: "", email: "" });
+      setShowAddForm(false);
       toast({
         title: "Contact Added",
-        description: `${contact.name} has been added to your emergency contacts.`,
+        description: `${name} has been added to your emergency contacts.`,
+      });
+    } catch (error) {
+      console.error("Error adding contact:", error);
+      toast({
+        title: "Error",
+        description: "Failed to add emergency contact.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingContact(false);
+    }
+  };
+
+  const handleSubmitNewContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newContact.name.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a name for the contact.",
+        variant: "destructive",
+      });
+      return;
+    }
+    await saveNewContact(newContact.name, newContact.phone, newContact.email);
+  };
+
+  const handleRemoveContact = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("emergency_contacts")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+
+      setEmergencyContacts(emergencyContacts.filter((c) => c.id !== id));
+      toast({
+        title: "Contact Removed",
+        description: "Emergency contact has been removed.",
+      });
+    } catch (error) {
+      console.error("Error removing contact:", error);
+      toast({
+        title: "Error",
+        description: "Failed to remove emergency contact.",
+        variant: "destructive",
       });
     }
   };
 
-  const handleRemoveContact = (id: string) => {
-    setEmergencyContacts(emergencyContacts.filter((c) => c.id !== id));
-    toast({
-      title: "Contact Removed",
-      description: "Emergency contact has been removed.",
+  const handleStartEdit = (contact: EmergencyContact) => {
+    setEditingContactId(contact.id);
+    setEditContact({
+      name: contact.name,
+      phone: contact.phone || "",
+      email: contact.email || "",
     });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingContactId || !editContact.name.trim()) return;
+
+    try {
+      const { error } = await supabase
+        .from("emergency_contacts")
+        .update({
+          name: editContact.name.trim(),
+          phone: editContact.phone.trim() || null,
+          email: editContact.email.trim() || null,
+        })
+        .eq("id", editingContactId);
+
+      if (error) throw error;
+
+      setEmergencyContacts(
+        emergencyContacts.map((c) =>
+          c.id === editingContactId
+            ? { ...c, name: editContact.name.trim(), phone: editContact.phone.trim() || null, email: editContact.email.trim() || null }
+            : c
+        )
+      );
+      setEditingContactId(null);
+      toast({
+        title: "Contact Updated",
+        description: "Emergency contact has been updated.",
+      });
+    } catch (error) {
+      console.error("Error updating contact:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update emergency contact.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleSettingChange = (key: keyof typeof settings) => {
@@ -266,51 +416,146 @@ const Profile = () => {
                 <p className="text-sm text-muted-foreground">People to notify in emergencies</p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleAddContact}
-              disabled={contactLoading}
-            >
-              <UserPlus className="h-4 w-4 mr-2" />
-              {contactLoading ? "Loading..." : "Add"}
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleAddContactFromPicker}
+                disabled={contactLoading}
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                {contactLoading ? "Loading..." : "Import"}
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => setShowAddForm(!showAddForm)}
+              >
+                {showAddForm ? <X className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
+                {showAddForm ? "Cancel" : "Add"}
+              </Button>
+            </div>
           </div>
 
-          <div className="space-y-3">
-            {emergencyContacts.map((contact) => (
-              <div
-                key={contact.id}
-                className="flex items-center justify-between p-4 bg-secondary/50 rounded-xl"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <User className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">{contact.name}</p>
-                    <p className="text-sm text-muted-foreground">{contact.phone}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">
-                    {contact.relationship}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => handleRemoveContact(contact.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+          {/* Add Contact Form */}
+          {showAddForm && (
+            <form onSubmit={handleSubmitNewContact} className="mb-4 p-4 bg-secondary/30 rounded-xl space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="new-name" className="text-muted-foreground">Name *</Label>
+                <Input
+                  id="new-name"
+                  value={newContact.name}
+                  onChange={(e) => setNewContact({ ...newContact, name: e.target.value })}
+                  placeholder="Contact name"
+                  required
+                />
               </div>
-            ))}
-            {emergencyContacts.length === 0 && (
-              <p className="text-center text-muted-foreground py-8">
-                No emergency contacts added yet. Add contacts to notify them during emergencies.
-              </p>
+              <div className="space-y-2">
+                <Label htmlFor="new-phone" className="text-muted-foreground">Phone</Label>
+                <Input
+                  id="new-phone"
+                  type="tel"
+                  value={newContact.phone}
+                  onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })}
+                  placeholder="+1 234 567 8900"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-email" className="text-muted-foreground">Email</Label>
+                <Input
+                  id="new-email"
+                  type="email"
+                  value={newContact.email}
+                  onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
+                  placeholder="contact@email.com"
+                />
+              </div>
+              <Button type="submit" disabled={savingContact} className="w-full">
+                {savingContact ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+                {savingContact ? "Saving..." : "Add Contact"}
+              </Button>
+            </form>
+          )}
+
+          <div className="space-y-3">
+            {contactsLoading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <>
+                {emergencyContacts.map((contact) => (
+                  <div
+                    key={contact.id}
+                    className="p-4 bg-secondary/50 rounded-xl"
+                  >
+                    {editingContactId === contact.id ? (
+                      <div className="space-y-3">
+                        <Input
+                          value={editContact.name}
+                          onChange={(e) => setEditContact({ ...editContact, name: e.target.value })}
+                          placeholder="Name"
+                        />
+                        <Input
+                          type="tel"
+                          value={editContact.phone}
+                          onChange={(e) => setEditContact({ ...editContact, phone: e.target.value })}
+                          placeholder="Phone"
+                        />
+                        <Input
+                          type="email"
+                          value={editContact.email}
+                          onChange={(e) => setEditContact({ ...editContact, email: e.target.value })}
+                          placeholder="Email"
+                        />
+                        <div className="flex gap-2">
+                          <Button size="sm" onClick={handleSaveEdit}>
+                            <Save className="h-4 w-4 mr-1" /> Save
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setEditingContactId(null)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                            <User className="h-5 w-5 text-primary" />
+                          </div>
+                          <div>
+                            <p className="font-medium text-foreground">{contact.name}</p>
+                            {contact.phone && <p className="text-sm text-muted-foreground">{contact.phone}</p>}
+                            {contact.email && <p className="text-sm text-muted-foreground">{contact.email}</p>}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleStartEdit(contact)}
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => handleRemoveContact(contact.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {emergencyContacts.length === 0 && (
+                  <p className="text-center text-muted-foreground py-8">
+                    No emergency contacts added yet. Add contacts to notify them during emergencies.
+                  </p>
+                )}
+              </>
             )}
           </div>
         </motion.section>
