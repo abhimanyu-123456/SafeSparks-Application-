@@ -44,7 +44,16 @@ interface EmergencyContact {
   name: string;
   phone: string | null;
   email: string | null;
+  relationship: string | null;
 }
+
+const RELATIONSHIP_OPTIONS = [
+  { value: "family", label: "Family" },
+  { value: "friend", label: "Friend" },
+  { value: "work", label: "Work" },
+  { value: "neighbor", label: "Neighbor" },
+  { value: "other", label: "Other" },
+];
 
 const Profile = () => {
   const [darkMode, setDarkMode] = useState(false);
@@ -55,10 +64,10 @@ const Profile = () => {
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([]);
   const [contactsLoading, setContactsLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newContact, setNewContact] = useState({ name: "", phone: "", email: "" });
+  const [newContact, setNewContact] = useState({ name: "", phone: "", email: "", relationship: "family" });
   const [savingContact, setSavingContact] = useState(false);
   const [editingContactId, setEditingContactId] = useState<string | null>(null);
-  const [editContact, setEditContact] = useState({ name: "", phone: "", email: "" });
+  const [editContact, setEditContact] = useState({ name: "", phone: "", email: "", relationship: "family" });
 
   // Profile state
   const [profile, setProfile] = useState({
@@ -132,11 +141,11 @@ const Profile = () => {
   const handleAddContactFromPicker = async () => {
     const contact = await pickContact();
     if (contact) {
-      await saveNewContact(contact.name, contact.phone, "");
+      await saveNewContact(contact.name, contact.phone, "", "family");
     }
   };
 
-  const saveNewContact = async (name: string, phone: string, email: string) => {
+  const saveNewContact = async (name: string, phone: string, email: string, relationship: string) => {
     setSavingContact(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -156,6 +165,7 @@ const Profile = () => {
           name: name.trim(),
           phone: phone.trim() || null,
           email: email.trim() || null,
+          relationship: relationship,
         })
         .select()
         .single();
@@ -163,7 +173,7 @@ const Profile = () => {
       if (error) throw error;
 
       setEmergencyContacts([data, ...emergencyContacts]);
-      setNewContact({ name: "", phone: "", email: "" });
+      setNewContact({ name: "", phone: "", email: "", relationship: "family" });
       setShowAddForm(false);
       toast({
         title: "Contact Added",
@@ -191,7 +201,7 @@ const Profile = () => {
       });
       return;
     }
-    await saveNewContact(newContact.name, newContact.phone, newContact.email);
+    await saveNewContact(newContact.name, newContact.phone, newContact.email, newContact.relationship);
   };
 
   const handleRemoveContact = async (id: string) => {
@@ -224,6 +234,7 @@ const Profile = () => {
       name: contact.name,
       phone: contact.phone || "",
       email: contact.email || "",
+      relationship: contact.relationship || "other",
     });
   };
 
@@ -237,6 +248,7 @@ const Profile = () => {
           name: editContact.name.trim(),
           phone: editContact.phone.trim() || null,
           email: editContact.email.trim() || null,
+          relationship: editContact.relationship,
         })
         .eq("id", editingContactId);
 
@@ -245,7 +257,7 @@ const Profile = () => {
       setEmergencyContacts(
         emergencyContacts.map((c) =>
           c.id === editingContactId
-            ? { ...c, name: editContact.name.trim(), phone: editContact.phone.trim() || null, email: editContact.email.trim() || null }
+            ? { ...c, name: editContact.name.trim(), phone: editContact.phone.trim() || null, email: editContact.email.trim() || null, relationship: editContact.relationship }
             : c
         )
       );
@@ -470,6 +482,24 @@ const Profile = () => {
                   placeholder="contact@email.com"
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-relationship" className="text-muted-foreground">Relationship</Label>
+                <Select
+                  value={newContact.relationship}
+                  onValueChange={(value) => setNewContact({ ...newContact, relationship: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select relationship" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RELATIONSHIP_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <Button type="submit" disabled={savingContact} className="w-full">
                 {savingContact ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
                 {savingContact ? "Saving..." : "Add Contact"}
@@ -508,6 +538,21 @@ const Profile = () => {
                           onChange={(e) => setEditContact({ ...editContact, email: e.target.value })}
                           placeholder="Email"
                         />
+                        <Select
+                          value={editContact.relationship}
+                          onValueChange={(value) => setEditContact({ ...editContact, relationship: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select relationship" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {RELATIONSHIP_OPTIONS.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <div className="flex gap-2">
                           <Button size="sm" onClick={handleSaveEdit}>
                             <Save className="h-4 w-4 mr-1" /> Save
@@ -524,7 +569,14 @@ const Profile = () => {
                             <User className="h-5 w-5 text-primary" />
                           </div>
                           <div>
-                            <p className="font-medium text-foreground">{contact.name}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium text-foreground">{contact.name}</p>
+                              {contact.relationship && (
+                                <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full capitalize">
+                                  {contact.relationship}
+                                </span>
+                              )}
+                            </div>
                             {contact.phone && <p className="text-sm text-muted-foreground">{contact.phone}</p>}
                             {contact.email && <p className="text-sm text-muted-foreground">{contact.email}</p>}
                           </div>
