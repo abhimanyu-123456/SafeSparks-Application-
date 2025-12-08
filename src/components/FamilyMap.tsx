@@ -72,6 +72,8 @@ const FamilyMap: React.FC<FamilyMapProps> = ({ members, currentUserId }) => {
     }
   }, [members, currentUserId]);
 
+  const memberEntries = Object.entries(members);
+
   return (
     <MapContainer
       center={defaultCenter}
@@ -84,7 +86,7 @@ const FamilyMap: React.FC<FamilyMapProps> = ({ members, currentUserId }) => {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {Object.entries(members).map(([userId, loc]) => (
+      {memberEntries.map(([userId, loc]) => (
         <Marker
           key={userId}
           position={[loc.lat, loc.lon]}
@@ -104,7 +106,7 @@ const FamilyMap: React.FC<FamilyMapProps> = ({ members, currentUserId }) => {
         </Marker>
       ))}
 
-      <FitBounds members={members} />
+      {memberEntries.length > 0 && <FitBounds members={members} />}
     </MapContainer>
   );
 };

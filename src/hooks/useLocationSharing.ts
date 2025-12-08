@@ -25,27 +25,39 @@ export const useLocationSharing = (groupId: string | null, userId: string | null
   const fetchLocations = useCallback(async () => {
     if (!groupId) return;
 
-    const { data, error } = await supabase
+    // Fetch locations
+    const { data: locationsData, error: locationsError } = await supabase
       .from("user_locations")
-      .select(`
-        user_id,
-        lat,
-        lon,
-        updated_at,
-        group_members!inner(display_name)
-      `)
+      .select("user_id, lat, lon, updated_at")
       .eq("group_id", groupId);
 
-    if (error) {
-      console.error("Error fetching locations:", error);
+    if (locationsError) {
+      console.error("Error fetching locations:", locationsError);
       return;
     }
 
+    // Fetch group members separately
+    const { data: membersData, error: membersError } = await supabase
+      .from("group_members")
+      .select("user_id, display_name")
+      .eq("group_id", groupId);
+
+    if (membersError) {
+      console.error("Error fetching members:", membersError);
+      return;
+    }
+
+    // Create a map of user_id to display_name
+    const memberNames: Record<string, string> = {};
+    membersData?.forEach((m) => {
+      memberNames[m.user_id] = m.display_name;
+    });
+
     const locations: Record<string, MemberLocation> = {};
-    data?.forEach((loc: any) => {
+    locationsData?.forEach((loc) => {
       locations[loc.user_id] = {
         user_id: loc.user_id,
-        display_name: loc.group_members?.display_name || "Unknown",
+        display_name: memberNames[loc.user_id] || "Unknown",
         lat: loc.lat,
         lon: loc.lon,
         updated_at: loc.updated_at,
