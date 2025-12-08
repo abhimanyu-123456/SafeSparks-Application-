@@ -28,7 +28,7 @@ const steps = [
   },
 ];
 
-const HowItWorks = () => {
+function HowItWorks() {
   return (
     <section className="py-24 bg-gradient-to-b from-secondary/20 to-background">
       <div className="container mx-auto px-4">
@@ -84,6 +84,6 @@ const HowItWorks = () => {
       </div>
     </section>
   );
-};
+}
 
 export default HowItWorks;

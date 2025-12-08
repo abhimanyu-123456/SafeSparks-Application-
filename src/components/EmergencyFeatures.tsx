@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { AlertTriangle, Phone, MapPin, Shield } from "lucide-react";
 import { useEmergencySOS } from "@/hooks/useEmergencySOS";
 
-const EmergencyFeatures = () => {
+function EmergencyFeatures() {
   const { triggerSOS, loading } = useEmergencySOS();
 
   return (
@@ -146,6 +146,6 @@ const EmergencyFeatures = () => {
       </div>
     </section>
   );
-};
+}
 
 export default EmergencyFeatures;

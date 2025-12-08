@@ -5,7 +5,7 @@ import { Shield, MapPin, User } from "lucide-react";
 import heroPhone from "@/assets/hero-phone.png";
 import safespaksIcon from "@/assets/safespaks-icon.png";
 
-const Hero = () => {
+function Hero() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-background via-secondary/30 to-background">
       {/* Animated background elements */}
@@ -187,6 +187,6 @@ const Hero = () => {
       </div>
     </section>
   );
-};
+}
 
 export default Hero;

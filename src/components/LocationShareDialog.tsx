@@ -23,12 +23,12 @@ interface LocationShareDialogProps {
   loading?: boolean;
 }
 
-export const LocationShareDialog = ({
+export function LocationShareDialog({
   open,
   onOpenChange,
   onConfirm,
   loading,
-}: LocationShareDialogProps) => {
+}: LocationShareDialogProps) {
   const [groups, setGroups] = useState<ShareTarget[]>([]);
   const [contacts, setContacts] = useState<ShareTarget[]>([]);
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
@@ -184,4 +184,4 @@ export const LocationShareDialog = ({
       </DialogContent>
     </Dialog>
   );
-};
+}

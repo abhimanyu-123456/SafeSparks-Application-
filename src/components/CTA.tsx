@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Download, Star } from "lucide-react";
 
-const CTA = () => {
+function CTA() {
   return (
     <section className="py-24 relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary/90 to-accent" />
@@ -96,6 +96,6 @@ const CTA = () => {
       </div>
     </section>
   );
-};
+}
 
 export default CTA;
