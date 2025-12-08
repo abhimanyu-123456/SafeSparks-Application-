@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -45,38 +45,65 @@ const memberIcon = new L.Icon({
 });
 
 // Component to auto-fit bounds
-const FitBounds = ({ members }: { members: Record<string, MemberLocation> }) => {
+function FitBounds({ members }: { members: MemberLocation[] }) {
   const map = useMap();
   
   useEffect(() => {
-    const positions = Object.values(members);
-    if (positions.length > 0) {
-      const bounds = L.latLngBounds(positions.map((m) => [m.lat, m.lon]));
+    if (members.length > 0) {
+      const bounds = L.latLngBounds(members.map((m) => [m.lat, m.lon]));
       map.fitBounds(bounds, { padding: [50, 50] });
     }
   }, [members, map]);
 
   return null;
-};
+}
 
-const FamilyMap: React.FC<FamilyMapProps> = ({ members, currentUserId }) => {
-  const [defaultCenter, setDefaultCenter] = useState<[number, number]>([20.59, 78.96]);
+// Individual marker component
+function MemberMarker({ 
+  member, 
+  isCurrentUser 
+}: { 
+  member: MemberLocation; 
+  isCurrentUser: boolean;
+}) {
+  return (
+    <Marker
+      position={[member.lat, member.lon]}
+      icon={isCurrentUser ? currentUserIcon : memberIcon}
+    >
+      <Popup>
+        <div className="text-center">
+          <p className="font-semibold text-base">{member.display_name}</p>
+          {isCurrentUser && (
+            <span className="text-xs text-green-600 font-medium">(You)</span>
+          )}
+          <p className="text-xs text-gray-500 mt-1">
+            Last updated: {new Date(member.updated_at).toLocaleTimeString()}
+          </p>
+        </div>
+      </Popup>
+    </Marker>
+  );
+}
 
-  // Get current user's location as default center
-  useEffect(() => {
+function FamilyMap({ members, currentUserId }: FamilyMapProps) {
+  const [defaultCenter] = useState<[number, number]>([20.59, 78.96]);
+
+  const memberList = useMemo(() => Object.values(members), [members]);
+
+  const center = useMemo((): [number, number] => {
     if (currentUserId && members[currentUserId]) {
-      setDefaultCenter([members[currentUserId].lat, members[currentUserId].lon]);
-    } else if (Object.keys(members).length > 0) {
-      const firstMember = Object.values(members)[0];
-      setDefaultCenter([firstMember.lat, firstMember.lon]);
+      return [members[currentUserId].lat, members[currentUserId].lon];
     }
-  }, [members, currentUserId]);
-
-  const memberEntries = Object.entries(members);
+    if (memberList.length > 0) {
+      return [memberList[0].lat, memberList[0].lon];
+    }
+    return defaultCenter;
+  }, [members, currentUserId, memberList, defaultCenter]);
 
   return (
     <MapContainer
-      center={defaultCenter}
+      center={center}
       zoom={13}
       style={{ height: "100%", width: "100%", borderRadius: "0.75rem" }}
       className="z-0"
@@ -86,29 +113,17 @@ const FamilyMap: React.FC<FamilyMapProps> = ({ members, currentUserId }) => {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {memberEntries.map(([userId, loc]) => (
-        <Marker
-          key={userId}
-          position={[loc.lat, loc.lon]}
-          icon={userId === currentUserId ? currentUserIcon : memberIcon}
-        >
-          <Popup>
-            <div className="text-center">
-              <p className="font-semibold text-base">{loc.display_name}</p>
-              {userId === currentUserId && (
-                <span className="text-xs text-green-600 font-medium">(You)</span>
-              )}
-              <p className="text-xs text-muted-foreground mt-1">
-                Last updated: {new Date(loc.updated_at).toLocaleTimeString()}
-              </p>
-            </div>
-          </Popup>
-        </Marker>
+      {memberList.map((member) => (
+        <MemberMarker
+          key={member.user_id}
+          member={member}
+          isCurrentUser={member.user_id === currentUserId}
+        />
       ))}
 
-      {memberEntries.length > 0 && <FitBounds members={members} />}
+      {memberList.length > 0 && <FitBounds members={memberList} />}
     </MapContainer>
   );
-};
+}
 
 export default FamilyMap;
