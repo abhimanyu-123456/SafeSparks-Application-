@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocationSharing } from "@/hooks/useLocationSharing";
@@ -28,7 +28,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { User } from "@supabase/supabase-js";
 
-const LiveMap = () => {
+function LiveMap() {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [currentGroupId, setCurrentGroupId] = useState<string | null>(null);
@@ -351,6 +351,6 @@ const LiveMap = () => {
       </main>
     </div>
   );
-};
+}
 
 export default LiveMap;

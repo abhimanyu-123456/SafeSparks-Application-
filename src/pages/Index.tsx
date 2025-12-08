@@ -5,7 +5,7 @@ import EmergencyFeatures from "@/components/EmergencyFeatures";
 import CTA from "@/components/CTA";
 import Footer from "@/components/Footer";
 
-const Index = () => {
+function Index() {
   return (
     <main className="min-h-screen">
       <Hero />
@@ -16,6 +16,6 @@ const Index = () => {
       <Footer />
     </main>
   );
-};
+}
 
 export default Index;

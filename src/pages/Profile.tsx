@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -55,7 +55,7 @@ const RELATIONSHIP_OPTIONS = [
   { value: "other", label: "Other" },
 ];
 
-const Profile = () => {
+function Profile() {
   const [darkMode, setDarkMode] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { pickContact, loading: contactLoading } = useContactPicker();
@@ -197,7 +197,7 @@ const Profile = () => {
     }
   };
 
-  const handleSubmitNewContact = async (e: React.FormEvent) => {
+  const handleSubmitNewContact = async (e: FormEvent) => {
     e.preventDefault();
     if (!newContact.name.trim()) {
       toast({
@@ -800,6 +800,6 @@ const Profile = () => {
       </main>
     </div>
   );
-};
+}
 
 export default Profile;

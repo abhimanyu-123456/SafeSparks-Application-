@@ -95,7 +95,7 @@ const features = [
   },
 ];
 
-const Features = () => {
+function Features() {
   const navigate = useNavigate();
   const { triggerSOS, loading: sosLoading } = useEmergencySOS();
   const { pickContact, loading: contactLoading } = useContactPicker();
@@ -199,6 +199,6 @@ const Features = () => {
       </div>
     </section>
   );
-};
+}
 
 export default Features;

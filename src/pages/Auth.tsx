@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { ArrowLeft, Shield, Mail, Lock, User } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const Auth = () => {
+function Auth() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -33,7 +33,7 @@ const Auth = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
-  const handleSignUp = async (e: React.FormEvent) => {
+  const handleSignUp = async (e: FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       toast({
@@ -72,7 +72,7 @@ const Auth = () => {
     }
   };
 
-  const handleSignIn = async (e: React.FormEvent) => {
+  const handleSignIn = async (e: FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       toast({
@@ -233,6 +233,6 @@ const Auth = () => {
       </div>
     </div>
   );
-};
+}
 
 export default Auth;
