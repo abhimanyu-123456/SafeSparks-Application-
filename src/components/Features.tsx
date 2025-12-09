@@ -14,6 +14,7 @@ import {
   Zap,
   Heart,
   Share2,
+  History,
 } from "lucide-react";
 import { useEmergencySOS } from "@/hooks/useEmergencySOS";
 import { useContactPicker } from "@/hooks/useContactPicker";
@@ -207,18 +208,32 @@ function Features() {
                   </div>
                 )}
                 {feature.title === "Automated Location Sharing" && autoSharingActive && !autoSharingLoading && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mb-2 gap-2"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      shareLocationLink();
-                    }}
-                  >
-                    <Share2 className="w-4 h-4" />
-                    Share Link
-                  </Button>
+                  <div className="flex gap-2 mb-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        shareLocationLink();
+                      }}
+                    >
+                      <Share2 className="w-4 h-4" />
+                      Share Link
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="gap-2"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate("/location-history");
+                      }}
+                    >
+                      <History className="w-4 h-4" />
+                      View History
+                    </Button>
+                  </div>
                 )}
                 <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
               </motion.div>

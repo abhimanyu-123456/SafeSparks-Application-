@@ -97,6 +97,30 @@ export type Database = {
           },
         ]
       }
+      location_history: {
+        Row: {
+          id: string
+          lat: number
+          lon: number
+          recorded_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          lat: number
+          lon: number
+          recorded_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          lat?: number
+          lon?: number
+          recorded_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       location_shares: {
         Row: {
           created_at: string
