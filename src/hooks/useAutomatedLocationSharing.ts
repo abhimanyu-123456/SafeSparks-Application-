@@ -123,6 +123,17 @@ export const useAutomatedLocationSharing = () => {
     setCurrentLocation({ lat, lon });
     setLastUpdated(new Date());
 
+    // Save to location history
+    try {
+      await supabase.from("location_history").insert({
+        user_id: userId,
+        lat,
+        lon,
+      });
+    } catch (err) {
+      console.warn("Failed to save location history:", err);
+    }
+
     for (const target of targets) {
       const payload: LocationPayload = {
         userId,
