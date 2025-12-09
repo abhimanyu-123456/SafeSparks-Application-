@@ -25,8 +25,52 @@ export const useAutomatedLocationSharing = () => {
   const [loading, setLoading] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const [activeTargets, setActiveTargets] = useState<ShareTarget[]>([]);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [currentLocation, setCurrentLocation] = useState<{ lat: number; lon: number } | null>(null);
   const timerRef = useRef<number | null>(null);
   const { toast } = useToast();
+
+  const generateShareLink = () => {
+    if (!currentLocation) return null;
+    return `https://www.google.com/maps?q=${currentLocation.lat},${currentLocation.lon}`;
+  };
+
+  const shareLocationLink = async () => {
+    const link = generateShareLink();
+    if (!link) {
+      toast({
+        title: "No Location Available",
+        description: "Please wait for location to be acquired.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const shareText = `📍 My Live Location (updates every 10 min)\n${link}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "My Live Location",
+          text: shareText,
+          url: link,
+        });
+      } catch (err) {
+        // User cancelled or share failed, copy to clipboard instead
+        await navigator.clipboard.writeText(shareText);
+        toast({
+          title: "Link Copied",
+          description: "Location link copied to clipboard.",
+        });
+      }
+    } else {
+      await navigator.clipboard.writeText(shareText);
+      toast({
+        title: "Link Copied",
+        description: "Location link copied to clipboard.",
+      });
+    }
+  };
 
   const saveToQueue = (payload: LocationPayload) => {
     const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
@@ -75,6 +119,10 @@ export const useAutomatedLocationSharing = () => {
     lat: number,
     lon: number
   ) => {
+    // Update current location state
+    setCurrentLocation({ lat, lon });
+    setLastUpdated(new Date());
+
     for (const target of targets) {
       const payload: LocationPayload = {
         userId,
@@ -250,8 +298,12 @@ export const useAutomatedLocationSharing = () => {
     showDialog,
     setShowDialog,
     activeTargets,
+    lastUpdated,
+    currentLocation,
     toggleAutoSharing,
     startAutoSharingWithTargets,
     stopAutoSharing,
+    shareLocationLink,
+    generateShareLink,
   };
 };

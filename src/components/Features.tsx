@@ -13,12 +13,14 @@ import {
   Eye,
   Zap,
   Heart,
+  Share2,
 } from "lucide-react";
 import { useEmergencySOS } from "@/hooks/useEmergencySOS";
 import { useContactPicker } from "@/hooks/useContactPicker";
 import { useIdentityProtection } from "@/hooks/useIdentityProtection";
 import { useAutomatedLocationSharing } from "@/hooks/useAutomatedLocationSharing";
 import { LocationShareDialog } from "@/components/LocationShareDialog";
+import { Button } from "@/components/ui/button";
 
 const features = [
   {
@@ -107,7 +109,19 @@ function Features() {
     showDialog,
     setShowDialog,
     startAutoSharingWithTargets,
+    lastUpdated,
+    shareLocationLink,
   } = useAutomatedLocationSharing();
+
+  const formatLastUpdated = () => {
+    if (!lastUpdated) return "";
+    const now = new Date();
+    const diffMs = now.getTime() - lastUpdated.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return "Just now";
+    if (diffMins === 1) return "1 min ago";
+    return `${diffMins} mins ago`;
+  };
 
   const handleFeatureClick = (title: string) => {
     if (title === "Emergency SOS") {
@@ -180,10 +194,32 @@ function Features() {
                   {feature.title === "Automated Location Sharing" && autoSharingLoading && (
                     <span className="ml-2 text-sm text-accent">Starting...</span>
                   )}
-                  {feature.title === "Automated Location Sharing" && autoSharingActive && !autoSharingLoading && (
-                    <span className="ml-2 text-sm text-accent">Active</span>
-                  )}
                 </h3>
+                {feature.title === "Automated Location Sharing" && autoSharingActive && !autoSharingLoading && (
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/20 text-accent text-sm font-medium">
+                      <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+                      Live Location Active
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatLastUpdated() && `• ${formatLastUpdated()}`}
+                    </span>
+                  </div>
+                )}
+                {feature.title === "Automated Location Sharing" && autoSharingActive && !autoSharingLoading && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mb-2 gap-2"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      shareLocationLink();
+                    }}
+                  >
+                    <Share2 className="w-4 h-4" />
+                    Share Link
+                  </Button>
+                )}
                 <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
               </motion.div>
             );
