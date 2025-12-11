@@ -52,7 +52,7 @@ function Hero() {
                 <img src={safespaksIcon} alt="Safespaks" className="w-16 h-16" />
                 <div>
                   <h2 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                    Safespaks
+                    Safesparks
                   </h2>
                   <p className="text-muted-foreground text-sm">Your safety, always within reach</p>
                 </div>

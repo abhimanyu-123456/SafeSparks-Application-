@@ -53,7 +53,7 @@ function CTA() {
           </h2>
 
           <p className="text-xl text-white/90 max-w-2xl mx-auto leading-relaxed">
-            Join thousands of families who trust Safespaks to keep their loved ones safe and connected every single day.
+            Join thousands of families who trust Safesparks to keep their loved ones safe and connected every single day.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">

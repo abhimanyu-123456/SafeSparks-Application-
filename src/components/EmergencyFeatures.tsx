@@ -25,7 +25,7 @@ function EmergencyFeatures() {
             </h2>
 
             <p className="text-xl text-muted-foreground leading-relaxed">
-              When every second counts, Safespaks delivers instant emergency response with advanced safety features that work even when your device doesn't.
+              When every second counts, Safesparks delivers instant emergency response with advanced safety features that work even when your device doesn't.
             </p>
 
             <div className="space-y-4 pt-4">

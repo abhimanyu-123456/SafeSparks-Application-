@@ -12,7 +12,7 @@ function Footer() {
               <img src={safespaksIcon} alt="Safespaks" className="w-10 h-10" />
               <div>
                 <h3 className="font-bold text-lg bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                  Safespaks
+                  Safesparks
                 </h3>
                 <p className="text-xs text-muted-foreground">Your safety, always within reach</p>
               </div>
@@ -59,7 +59,7 @@ function Footer() {
         {/* Bottom */}
         <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-sm text-muted-foreground">
-            © 2024 Safespaks. All rights reserved.
+            © 2024 Safesparks. All rights reserved.
           </p>
 
           <div className="flex gap-4">

@@ -41,7 +41,7 @@ function HowItWorks() {
         >
           <h2 className="text-4xl lg:text-5xl font-bold mb-4">How It Works</h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Get started with Safespaks in minutes and experience peace of mind around the clock.
+            Get started with Safesparks in minutes and experience peace of mind around the clock.
           </p>
         </motion.div>
 
