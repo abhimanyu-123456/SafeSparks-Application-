@@ -9,6 +9,7 @@ import Auth from "./pages/Auth";
 import LiveMap from "./pages/LiveMap";
 import LocationHistory from "./pages/LocationHistory";
 import NotFound from "./pages/NotFound";
+import FloatingSOSButton from "@/components/FloatingSOSButton";
 
 const queryClient = new QueryClient();
 
@@ -28,6 +29,7 @@ function App() {
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <FloatingSOSButton />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

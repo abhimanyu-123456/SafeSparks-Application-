@@ -22,3 +22,104 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+build/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+logs/
+*.log
+hs_err_pid*
+replay_pid*
+
+# IDE files
+.vscode/
+.idea/
+
+# Archive files
+*.zip
+*.rar
+*.7z
+
+# Android generated files
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
+
+# Signing credentials
+*.jks
+*.keystore
+key.properties
+
+# Operating system files
+.DS_Store
+Thumbs.db
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build files
+dist/
+dist-ssr/
+build/
+
+# Logs
+*.log
+logs/
+hs_err_pid*
+replay_pid*
+
+# ZIP and backup files
+*.zip
+*.rar
+*.7z
+
+# IDE
+.vscode/
+.idea/
+
+# Android generated files
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
+
+# Android signing credentials
+*.jks
+*.keystore
+key.properties
+
+# Duplicate project folder (only if it is a backup)
+/safespaks-guardian-reach - Copy/
+
+# OS files
+.DS_Store
+Thumbs.db
